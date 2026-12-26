@@ -2,22 +2,22 @@
 #include <Servo.h>
 #include <NewPing.h>
 
-#define SERVO_PIN 3
-#define ULTRASONIC_SENSOR_TRIG 11
-#define ULTRASONIC_SENSOR_ECHO 12
-#define MAX_REGULAR_MOTOR_SPEED 75
+#define SERVO_PIN 10
+#define ULTRASONIC_SENSOR_TRIG 8
+#define ULTRASONIC_SENSOR_ECHO 9
+#define MAX_REGULAR_MOTOR_SPEED 125
 #define MAX_MOTOR_ADJUST_SPEED 150
 #define DISTANCE_TO_CHECK 30
 
 //Right motor
-int enableRightMotor=5;
-int rightMotorPin1=7;
-int rightMotorPin2=8;
+int enableRightMotor=2;
+int rightMotorPin1=3;
+int rightMotorPin2=4;
 
 //Left motor
-int enableLeftMotor=6;
-int leftMotorPin1=9;
-int leftMotorPin2=10;
+int enableLeftMotor=7;
+int leftMotorPin1=5;
+int leftMotorPin2=6;
 
 NewPing mySensor(ULTRASONIC_SENSOR_TRIG, ULTRASONIC_SENSOR_ECHO, 400);
 Servo myServo;
