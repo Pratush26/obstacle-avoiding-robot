@@ -9,17 +9,16 @@
 #define ULTRASONIC_SENSOR_ECHO 13
 
 // Motor speeds
-#define MAX_REGULAR_MOTOR_SPEED 180
-#define MAX_MOTOR_ADJUST_SPEED 150
+#define MAX_REGULAR_MOTOR_SPEED 140
+#define MAX_MOTOR_ADJUST_SPEED 140
 
 // Obstacle detection
-#define DISTANCE_TO_CHECK 30
+#define DISTANCE_TO_CHECK 25
 #define MAX_DISTANCE 400
 
 // Movement durations
-#define REVERSE_TIME 300
-#define NORMAL_TURN_TIME 250
-#define DEAD_END_TURN_TIME 400
+#define REVERSE_TIME 350
+#define TURN_TIME 400
 
 // Right motor
 #define ENABLE_RIGHT_MOTOR 5
@@ -42,11 +41,9 @@ NewPing mySensor(
 
 Servo myServo;
 
-
-// Remember the previous turning direction
-bool lastTurnLeft = false;
 int leftDistance = 0;
 int rightDistance = 0;
+
 
 // ================= SETUP =================
 
@@ -63,13 +60,12 @@ void setup()
   pinMode(LEFT_MOTOR_PIN_2, OUTPUT);
 
   myServo.attach(SERVO_PIN);
-
   myServo.write(90);
 
   rotateMotor(0, 0);
-  delay(500);
-}
 
+  delay(1000);
+}
 
 // ================= DISTANCE SENSOR =================
 
@@ -78,56 +74,75 @@ int readDistance()
   unsigned int duration = mySensor.ping_median(5);
 
   int distance = mySensor.convert_cm(duration);
+
+  // No echo means no obstacle detected within range
+  if (distance == 0)
+  {
+    return MAX_DISTANCE;
+  }
   return distance;
 }
-
 
 // ================= SERVO SCANNING =================
 
 void scanDirections()
 {
-  // Look left
-  myServo.write(150);
-  delay(400);
-
-  leftDistance = readDistance();
-
-  // Look right
+  // Look RIGHT first
   myServo.write(30);
-  delay(400);
+  delay(300);
 
   rightDistance = readDistance();
 
-  // Return to center
+  // Look LEFT
+  myServo.write(150);
+  delay(300);
+
+  leftDistance = readDistance();
+
+  // Return to CENTER
   myServo.write(90);
-  delay(400);
+  delay(200);
 }
 
 
-// ================= TURNING FUNCTIONS =================
+// ================= MOVEMENT FUNCTIONS =================
 
-void turnLeft(int duration)
+void moveForward()
 {
   rotateMotor(
-    MAX_MOTOR_ADJUST_SPEED,
-    -MAX_MOTOR_ADJUST_SPEED
+    MAX_REGULAR_MOTOR_SPEED,
+    MAX_REGULAR_MOTOR_SPEED
   );
-
-  lastTurnLeft = true;
-  delay(duration);
-  rotateMotor(0, 0);
 }
 
+void moveBackward()
+{
+  rotateMotor(
+    -MAX_MOTOR_ADJUST_SPEED,
+    -MAX_MOTOR_ADJUST_SPEED
+  );
+}
 
-void turnRight(int duration)
+void turnRight()
 {
   rotateMotor(
     -MAX_MOTOR_ADJUST_SPEED,
     MAX_MOTOR_ADJUST_SPEED
   );
 
-  lastTurnLeft = false;
-  delay(duration);
+  delay(TURN_TIME);
+  rotateMotor(0, 0);
+}
+
+
+void turnLeft()
+{
+  rotateMotor(
+    MAX_MOTOR_ADJUST_SPEED,
+    -MAX_MOTOR_ADJUST_SPEED
+  );
+
+  delay(TURN_TIME);
   rotateMotor(0, 0);
 }
 
@@ -136,85 +151,31 @@ void turnRight(int duration)
 
 void handleObstacle()
 {
-  // Stop
+  // STOP
   rotateMotor(0, 0);
-  delay(200);
+  delay(100);
 
-  // Reverse
-  rotateMotor(
-    -MAX_MOTOR_ADJUST_SPEED,
-    -MAX_MOTOR_ADJUST_SPEED
-  );
-
+  // REVERSE
+  moveBackward();
   delay(REVERSE_TIME);
 
   rotateMotor(0, 0);
-  delay(300);
+  delay(100);
 
-
-  // Calculate leftDistance, rightDistance
   scanDirections();
 
-
-  // Determine whether each side has a valid clear path.
-  // A zero reading is treated as UNKNOWN, not automatically clear.
-  bool leftClear = leftDistance >= DISTANCE_TO_CHECK;
-
-  bool rightClear = rightDistance >= DISTANCE_TO_CHECK;
-
-
-  // Both sides are blocked or readings are uncertain
-  if (!leftClear && !rightClear)
+  // DECIDE TURNING DIRECTION
+  if (rightDistance > leftDistance)
   {
-    // Try alternating directions
-    if (lastTurnLeft)
-    {
-      turnRight(DEAD_END_TURN_TIME);
-    }
-    else
-    {
-      turnLeft(DEAD_END_TURN_TIME);
-    }
+    turnRight();
   }
-
-  // Left is clear, right is blocked
-  else if (leftClear && !rightClear)
-  {
-    turnLeft(NORMAL_TURN_TIME);
-  }
-
-  // Right is clear, left is blocked
-  else if (rightClear && !leftClear)
-  {
-    turnRight(NORMAL_TURN_TIME);
-  }
-
-  // Both sides are clear
   else
   {
-    if (leftDistance > rightDistance)
-    {
-      turnLeft(NORMAL_TURN_TIME);
-    }
-    else if (rightDistance > leftDistance)
-    {
-      turnRight(NORMAL_TURN_TIME);
-    }
-    else
-    {
-      // Similar clearance: alternate direction
-      if (lastTurnLeft)
-      {
-        turnRight(NORMAL_TURN_TIME);
-      }
-      else
-      {
-        turnLeft(NORMAL_TURN_TIME);
-      }
-    }
+    turnLeft();
   }
 
-  delay(200);
+  rotateMotor(0, 0);
+  delay(100);
 }
 
 
@@ -222,20 +183,15 @@ void handleObstacle()
 
 void loop()
 {
-  int distance = readDistance();
+  int frontDistance = readDistance();
 
-  // Only react when a valid reading detects an obstacle.
-  if (distance > 0 && distance < DISTANCE_TO_CHECK)
+  if (frontDistance > DISTANCE_TO_CHECK)
   {
-    handleObstacle();
+    moveForward();
   }
   else
   {
-    // No nearby obstacle detected
-    rotateMotor(
-      MAX_REGULAR_MOTOR_SPEED,
-      MAX_REGULAR_MOTOR_SPEED
-    );
+    handleObstacle();
   }
 
   delay(50);
@@ -246,7 +202,7 @@ void loop()
 
 void rotateMotor(int rightMotorSpeed, int leftMotorSpeed)
 {
-  // Right motor direction
+  // RIGHT MOTOR DIRECTION
   if (rightMotorSpeed < 0)
   {
     digitalWrite(RIGHT_MOTOR_PIN_1, LOW);
@@ -259,7 +215,7 @@ void rotateMotor(int rightMotorSpeed, int leftMotorSpeed)
   }
 
 
-  // Left motor direction
+  // LEFT MOTOR DIRECTION
   if (leftMotorSpeed < 0)
   {
     digitalWrite(LEFT_MOTOR_PIN_1, LOW);
@@ -271,8 +227,7 @@ void rotateMotor(int rightMotorSpeed, int leftMotorSpeed)
     digitalWrite(LEFT_MOTOR_PIN_2, LOW);
   }
 
-
-  // Motor speed
+  // MOTOR SPEED
   analogWrite(ENABLE_RIGHT_MOTOR, abs(rightMotorSpeed));
   analogWrite(ENABLE_LEFT_MOTOR, abs(leftMotorSpeed));
 }
