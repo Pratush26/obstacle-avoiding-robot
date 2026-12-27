@@ -9,8 +9,8 @@
 #define ULTRASONIC_SENSOR_ECHO 13
 
 // Motor speeds
-#define MAX_REGULAR_MOTOR_SPEED 125
-#define MAX_MOTOR_ADJUST_SPEED 125
+#define MAX_REGULAR_MOTOR_SPEED 180
+#define MAX_MOTOR_ADJUST_SPEED 150
 
 // Obstacle detection
 #define DISTANCE_TO_CHECK 30
@@ -152,15 +152,15 @@ void handleObstacle()
   delay(300);
 
 
-  // Calculate distanceLeft, distanceRight
+  // Calculate leftDistance, rightDistance
   scanDirections();
 
 
   // Determine whether each side has a valid clear path.
   // A zero reading is treated as UNKNOWN, not automatically clear.
-  bool leftClear = distanceLeft >= DISTANCE_TO_CHECK;
+  bool leftClear = leftDistance >= DISTANCE_TO_CHECK;
 
-  bool rightClear = distanceRight >= DISTANCE_TO_CHECK;
+  bool rightClear = rightDistance >= DISTANCE_TO_CHECK;
 
 
   // Both sides are blocked or readings are uncertain
@@ -192,11 +192,11 @@ void handleObstacle()
   // Both sides are clear
   else
   {
-    if (distanceLeft > distanceRight)
+    if (leftDistance > rightDistance)
     {
       turnLeft(NORMAL_TURN_TIME);
     }
-    else if (distanceRight > distanceLeft)
+    else if (rightDistance > leftDistance)
     {
       turnRight(NORMAL_TURN_TIME);
     }
