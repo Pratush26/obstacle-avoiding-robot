@@ -74,12 +74,6 @@ int readDistance()
   unsigned int duration = mySensor.ping_median(5);
 
   int distance = mySensor.convert_cm(duration);
-
-  // No echo means no obstacle detected within range
-  if (distance == 0)
-  {
-    return MAX_DISTANCE;
-  }
   return distance;
 }
 
