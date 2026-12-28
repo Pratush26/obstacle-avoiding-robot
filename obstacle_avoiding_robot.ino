@@ -9,7 +9,7 @@
 #define ULTRASONIC_SENSOR_ECHO 13
 
 // Motor speeds
-#define MAX_REGULAR_MOTOR_SPEED 140
+#define MAX_REGULAR_MOTOR_SPEED 130
 #define MAX_MOTOR_ADJUST_SPEED 140
 
 // Obstacle detection
